@@ -1,4 +1,10 @@
-# Results: V1 external benchmark (2026-12-25)
+# Results
+
+1. [V1 external benchmark](#v1-external-benchmark-2026-12-25)
+2. [V3 final test on Kaggle](#v3-final-test-kaggle-2026-12-25)
+3. [V1 and V3 on the same images](#v1-and-v3-on-the-same-images-2026-12-26)
+
+# V1 external benchmark (2026-12-25)
 
 First measured result on labeled images. V1 is `authentitrace-vit-l32-23-212f3f566e8b`.
 It covers public research images, not real claim or listing photos. Do not tune anything on these images.
@@ -60,9 +66,10 @@ Decision: keep V1 at zero weight.
 ## Speed (i7-1255U, one image at a time)
 Per image: 0.73 s median, 1.08 s p95, 9.6 s maximum. The full run took 22 minutes.
 
-## Repeat this for V3
-This benchmark runs through the [AuthentiTrace](https://github.com/jassu-Workspace/AuthentiTrace) app. From its `backend/` folder, with a model in `models/`:
+## Repeat this
+This benchmark runs through the [AuthentiTrace](https://github.com/jassu-Workspace/AuthentiTrace) app. From its `backend/` folder, set `IMAGE_MODEL_PATH` to the model you test. The report reads that model's thresholds:
 ```bash
+export IMAGE_MODEL_PATH=/path/to/v3/detector.onnx
 python -m eval.external_benchmark prepare   # downloads about 0.4 GB the first time
 python -m eval.run_eval --manifest eval/data/external/manifest.csv --split test --out eval/results/v3-external.json
 python -m eval.external_benchmark report eval/results/v3-external.json
@@ -75,7 +82,7 @@ Real claim or listing photos, AI-generated images, professional edits (NIST16), 
 
 # V3 final test (Kaggle, 2026-12-25)
 
-**V3 failed.** Release status: `experimental`, with 15 gate failures. The numbers come from the Kaggle log. The bundle is not checked locally.
+**V3 failed.** Release status: `experimental`, with 15 gate failures. The numbers come from the Kaggle log. A [local run](#v1-and-v3-on-the-same-images-2026-12-26) gives the same Columbia and COVERAGE ROC-AUC.
 Training finished both epochs. The full run took 3 h 38 min.
 
 | Check | Validation (sources seen in training) | Final test (sources never seen) |
@@ -106,3 +113,37 @@ After a simulated reshare, 8.5% of real photos are flagged and ROC-AUC is 0.44.
 ## Published comparison
 [TruFor](https://ar5iv.labs.arxiv.org/html/2212.10957) (Table 2) reports image-level ROC-AUC of 0.996 on Columbia, 0.770 on COVERAGE and 0.760 on NIST16.
 Its test copies and NIST16 subset differ from ours. Its [license](https://github.com/grip-unina/TruFor) allows only informational and nonprofit use.
+
+# V1 and V3 on the same images (2026-12-26)
+
+Both models scored the same 1,526 images on one laptop: 283 real and 480 fake, plus a reshared copy of each.
+Brackets show the 95% bootstrap interval.
+
+| Test | V1 | V3 |
+|---|---:|---:|
+| Splicing ROC-AUC, original | 0.46 (0.40-0.52) | **0.69 (0.64-0.74)** |
+| Splicing ROC-AUC, reshared | 0.62 (0.56-0.68) | 0.61 (0.55-0.67) |
+| Copy-move ROC-AUC, original | 0.50 (0.42-0.58) | 0.51 (0.42-0.59) |
+| Copy-move ROC-AUC, reshared | 0.51 (0.43-0.59) | 0.50 (0.42-0.59) |
+| Real photos scored below 50% real, original | 53.4% | **3.2%** |
+| Real photos scored below 50% real, reshared | 99.6% | **8.8%** |
+| Fakes scored below 50% real, original | 69.2% | 10.0% |
+| Fakes scored below 50% real, reshared | 99.6% | 16.5% |
+| Face swaps scored below 50% real, original | 97.0% | 4.0% |
+
+With each model's own thresholds, on original images:
+
+| Result | V1 | V3 |
+|---|---:|---:|
+| Fakes approved | 0% | 24.4% |
+| Real photos approved | 0% | 21.9% |
+| Real photos flagged | 9.5% | 2.1% |
+| All images sent to review | 66.7% | 71.2% |
+
+- **Better:** V3 wrongly rejects far fewer real photos. It also ranks original spliced images better, but not reshared ones.
+- **Not better:** V3 misses 90% of fakes. Both models guess on copy-move.
+- V3 approves fakes about as often as real photos, so its approval carries no useful information.
+- V1's high fake counts are not skill. It also scores most real photos as fake.
+- V3 speed: 0.70 s median, 0.91 s p95, 1.6 s maximum.
+
+Decision: keep both models at zero weight in the app.

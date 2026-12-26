@@ -14,8 +14,11 @@ ROC-AUC measures how well a model ranks fakes above real photos. 0.5 is a coin f
 | Copy-move, unseen source (COVERAGE) | 0.50 | 0.51 |
 | Professional edits, unseen source (NIST16) | not measured | 0.55 |
 | AI images caught, unseen generator (FLUX) | not measured | 10.9% |
+| Reshared real photos wrongly scored as fake | 99.6% | 8.8% |
+| Fakes scored as fake, same 480 images | 69.2% | 10.0% |
 
 V1 treated compressed photos as fake, so V3 changed that rule. V3 then called most images real instead.
+V1's higher fake count is not skill: it also scored 53.4% of the original real photos as fake.
 See [RESULTS.md](RESULTS.md) for the full numbers and limits.
 
 ## Method
